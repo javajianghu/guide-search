@@ -4,13 +4,13 @@
 
 | 项目 | 条目数 | 内容 |
 |---|---|---|
-| [高性价比人生指南](https://github.com/eternity4719/HowToLiveBetter) | 785 | 长寿防病、省钱理财、法律红线、医保社保、创业合规 |
+| [高性价比人生指南](https://github.com/eternity4719/HowToLiveBetter) | 795 | 长寿防病、省钱理财、法律红线、医保社保、创业合规 |
 | [人情世故指南](https://github.com/kkk-bot/HowToGetAlong) | 77 | 校园、职场、求人、拒绝、金钱、礼节与冲突 |
 | [高性价比职场指南](https://github.com/goodseafly/how-to-make-work-pay) | 576 | 工资、加班费、年假、社保、工伤、被裁与自保 |
 | [人间防骗指南](https://github.com/QERSSD/HowToAvoidScams) | 458 | 刷单、杀猪盘、AI 换脸、养老诈骗等 16 类骗局拆解 |
 | [程序员做饭指南](https://github.com/Anduin2017/HowToCook) | 396 | 家常菜谱、厨房技巧、食材处理 |
 | [程序员延寿指南](https://github.com/geekan/HowToLiveLonger) | 64 | 饮食、运动、睡眠等循证研究综述 |
-| **合计** | **2356** | 每条都带原文出处（章节 / 条号 / GitHub 链接） |
+| **合计** | **2366** | 每条都带原文出处（章节 / 条号 / GitHub 链接） |
 
 ---
 
@@ -64,10 +64,10 @@ node scripts/fetch-repos.js --force    # 忽略本地已有文件，全部重新
 
 **用 SQLite（关系型），不用向量数据库。**
 
-- 总量只有 2356 条、约 12MB 正文，向量库那点优势（千万级 ANN 索引）在这里用不上；引入 Milvus / Qdrant 反而要多起一个服务、多一套 embedding 管线。
+- 总量只有 2366 条、约 12MB 正文，向量库那点优势（千万级 ANN 索引）在这里用不上；引入 Milvus / Qdrant 反而要多起一个服务、多一套 embedding 管线。
 - SQLite 自带 **FTS5**，还能开 **trigram** 分词器 —— 中文子串检索不用外挂分词器。
 - 全文索引 + 自建 BM25 倒排都存在一个 `.db` 文件里，备份/迁移/分享就是拷一个文件，**零依赖、零服务、离线可用**。
-- 真要上向量：SQLite 有 `sqlite-vec` 扩展，或者把 2356 条 embedding 存成一条 BLOB，仍然不需要另起一个向量库。
+- 真要上向量：SQLite 有 `sqlite-vec` 扩展，或者把 2366 条 embedding 存成一条 BLOB，仍然不需要另起一个向量库。
 
 表结构：`items`（条目正文）、`postings`（term → item_id + tf）、`items_fts`（FTS5 trigram）、`meta`。
 

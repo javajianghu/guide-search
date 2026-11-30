@@ -18,10 +18,27 @@
 
 ```bash
 npm install
-npm run fetch     # 拉六个仓库的正文（只下 Markdown，跳过图片视频）
+npm run fetch     # 准备六个仓库的正文（见下）
 npm run build     # 构建 SQLite 全文索引
 npm start         # http://localhost:5173
 ```
+
+### `npm run fetch` 做了什么
+
+仓库里自带一份语料快照 `assets/guides-corpus.zip`（5.1MB，868 个 Markdown 正文），所以**不用等网络**：
+
+| 情况 | 行为 | 耗时 |
+|---|---|---|
+| `repos/` 为空（首次 clone） | 直接解压内置快照 | **~0.3s** |
+| `repos/` 已有内容 | 联网增量抓取，只补缺失的文件 | 视缺失量而定 |
+
+```bash
+node scripts/fetch-repos.js            # 自动选择上面的模式
+node scripts/fetch-repos.js --net      # 跳过快照，强制联网抓取
+node scripts/fetch-repos.js --force    # 忽略本地已有文件，全部重新抓
+```
+
+联网抓取时：并发 8 路下载、实时显示 `[  23/396] 4.2MB 1.1MB/s` 进度、失败自动重试 3 次；`raw.githubusercontent.com` 不通时自动改走 `api.github.com` 的 contents 接口。
 
 页面右上角「📘 方案说明」页里有完整的技术方案，以及对上面三个设计问题的详细解答。
 
@@ -102,8 +119,9 @@ lib/parsers.js          六个仓库 → 统一条目结构
 lib/tokenize.js         分词 / 停用词 / 别名扩展
 lib/search.js           BM25 倒排检索 + FTS5 兜底 + 命中判定
 lib/llm.js              大模型客户端（改写 / 判定 / 作答）
-scripts/fetch-repos.js  拉六个仓库正文
+scripts/fetch-repos.js  准备仓库正文（解压内置快照 / 联网增量抓取）
 scripts/build-index.js  构建 SQLite 索引
+assets/guides-corpus.zip 内置语料快照（868 个 Markdown，5.1MB）
 server.js               HTTP 接口 + 静态资源
 public/                 前端页面（index.html / about.html / app.js / style.css）
 data/index.db           索引（构建产物）

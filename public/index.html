@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>指南问答 · 六个项目里的现成办法</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">📚</span>
+    <div>
+      <h1>指南问答</h1>
+      <p id="brandSub">正在加载…</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <a class="btn ghost" href="/about.html" target="_blank" title="方案说明">📘 方案说明</a>
+    <button id="btnSettings" class="btn ghost" title="配置大模型 API">⚙️ 模型设置</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="search-panel">
+    <form id="searchForm" autocomplete="off">
+      <div class="searchbox">
+        <span class="ico">🔍</span>
+        <input id="q" type="text" placeholder="描述你的问题，例如：工资被公司少发了怎么办 / 同学一直让我帮忙写作业怎么办 / 清蒸鲈鱼怎么做">
+        <button type="button" id="btnClear" class="clear" title="清空">✕</button>
+        <button type="submit" class="btn primary">问</button>
+      </div>
+      <div class="filters">
+        <div class="chips" id="repoChips"></div>
+        <label class="switch" id="aiSwitchWrap">
+          <input type="checkbox" id="aiToggle" checked>
+          <span>用大模型判定与作答</span>
+          <em id="aiState">检测中…</em>
+        </label>
+      </div>
+    </form>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <section id="result" class="result"></section>
+</main>
+
+<!-- 设置弹窗 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card">
+    <header>
+      <h2>大模型设置</h2>
+      <button class="btn ghost" id="btnCloseSettings">✕</button>
+    </header>
+    <div class="modal-body">
+      <p class="hint">
+        不填也能用：纯本地关键词检索（jieba 分词 + BM25 倒排）照常工作。
+        填上之后会额外用大模型做<b>判定「有没有现成办法」</b>、<b>重排</b>和<b>组织答案</b>。
+        API Key 只存在本机 <code>config.json</code>（已加入 .gitignore）。
+      </p>
+
+      <div class="field">
+        <label>协议</label>
+        <select id="s_provider">
+          <option value="openai">OpenAI 兼容（OpenAI / DeepSeek / 通义 / 智谱 / 月之暗面 / Ollama / vLLM / one-api）</option>
+          <option value="anthropic">Anthropic（Claude）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Base URL</label>
+        <input id="s_baseUrl" placeholder="https://api.deepseek.com/v1 （留空则用官方默认地址）">
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input id="s_apiKey" type="password" placeholder="sk-…">
+      </div>
+      <div class="field">
+        <label>模型名</label>
+        <input id="s_model" placeholder="deepseek-chat / gpt-4o-mini / qwen-plus / claude-sonnet-4-5">
+      </div>
+      <div class="field-row">
+        <div class="field"><label>温度</label><input id="s_temperature" type="number" step="0.1" min="0" max="1"></div>
+        <div class="field"><label>最大输出</label><input id="s_maxTokens" type="number" step="256" min="256"></div>
+      </div>
+      <div class="field">
+        <label>启用哪些能力</label>
+        <div class="checks">
+          <label><input type="checkbox" id="s_useRewrite"> 查询改写（扩大召回）</label>
+          <label><input type="checkbox" id="s_useJudge"> 判定「有没有答案」+ 重排</label>
+          <label><input type="checkbox" id="s_useAnswer"> 组织中文答案</label>
+          <label><input type="checkbox" id="s_noThinking"> 关闭推理模型的思考阶段（更快）</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>超时（毫秒）</label>
+        <input id="s_timeoutMs" type="number" step="1000" min="5000">
+      </div>
+      <div class="modal-actions">
+        <span id="testResult" class="test-result"></span>
+        <button class="btn ghost" id="btnTest">测试连接</button>
+        <button class="btn primary" id="btnSaveSettings">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

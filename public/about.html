@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方案说明 · 指南问答</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .doc{max-width:860px;margin:0 auto;padding:28px 18px 80px}
+  .doc h1{font-size:24px;margin:0 0 6px}
+  .doc h2{font-size:18px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .doc h3{font-size:15px;margin:22px 0 8px;color:#9fcbff}
+  .doc p,.doc li{color:var(--fg2);font-size:14.5px}
+  .doc strong{color:var(--fg)}
+  .doc code{background:var(--bg3);padding:.15em .4em;border-radius:5px;font-size:13px;color:#ffd479}
+  .doc pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:12.5px;color:var(--fg2)}
+  .qa{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:16px 18px;margin:14px 0}
+  .qa .q{font-weight:600;color:var(--fg);margin-bottom:8px;font-size:15px}
+  .qa .a{color:var(--fg2);font-size:14px}
+  .qa .a b{color:#9fcbff}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0;font-size:13px}
+  .flow .n{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+  .flow .a{color:var(--fg3)}
+  .tbl{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  .tbl th{background:var(--bg2);color:var(--fg)}
+  .tbl td{color:var(--fg2)}
+  .back{display:inline-block;margin-bottom:18px}
+</style>
+</head>
+<body>
+<div class="doc">
+  <a class="btn ghost back" href="/">← 回到问答</a>
+  <h1>方案说明</h1>
+  <p style="margin-top:0">把六个开源指南项目的正文变成一个「问一句就给出现成办法」的检索系统。</p>
+
+  <h2>一、六个仓库怎么变成可检索的条目</h2>
+  <p>六个仓库的正文格式不一样，先各写一个解析器，把它们统一成同一种「条目」结构，再统一索引。</p>
+  <table class="tbl">
+    <tr><th>项目</th><th>正文位置</th><th>条目切分</th><th>条目数</th></tr>
+    <tr><td>高性价比人生指南</td><td><code>book/NN-标题.md</code></td><td><code>### N. 标题</code> 一节一条，字段：成本/说人话/收益/证据等级/来源/备注</td><td>785</td></tr>
+    <tr><td>高性价比职场指南</td><td><code>book/NN-标题.md</code></td><td>同上（同一套解析器）</td><td>576</td></tr>
+    <tr><td>人情世故指南</td><td><code>book/NN-标题.md</code></td><td><code>### N. 标题</code>，字段：遇到的情况/先做什么/可以怎么说/花掉什么/可能换回什么</td><td>77</td></tr>
+    <tr><td>人间防骗指南</td><td><code>book/NN-类型.md</code></td><td><code>## N. 标题</code>，按 💡⚠️🛡️⛔ 等标记切成「套路/真相/怎么防/法律/总结」几块 + 案例</td><td>458</td></tr>
+    <tr><td>程序员做饭指南</td><td><code>dishes/**/*.md</code>、<code>tips/**/*.md</code></td><td>一个文件一条（菜谱或技巧），抽出原料/操作/难度/热量</td><td>396</td></tr>
+    <tr><td>程序员延寿指南</td><td><code>data/evidence.json</code></td><td>JSON 里 64 条研究记录，字段：结论/效应量/等级/建议/出处</td><td>64</td></tr>
+    <tr><td colspan="3" style="text-align:right"><b>合计</b></td><td><b>2356</b></td></tr>
+  </table>
+  <p>每条都保留原文出处：<code>仓库 / 章节 / 条号 / 原文链接</code>，前端每条都能一键跳回 GitHub 原句。</p>
+
+  <h2>二、你的三个问题</h2>
+
+  <div class="qa">
+    <div class="q">Q1：怎么分词，才能精准匹配到某个问题的大答案？</div>
+    <div class="a">
+      <p><b>四层叠加</b>，而不是只靠一层分词器：</p>
+      <ol>
+        <li><b>jieba 分词</b>（<code>@node-rs/jieba</code>，HMM 模式）：拿到领域词——「工资 / 少发 / 社保 / 断缴 / 竞业」。</li>
+        <li><b>CJK 字符二元组</b>：词典外的词（「反诈」「背调」「试岗」）靠二元组兜底，权重 0.4，不喧宾夺主。</li>
+        <li><b>数字/字母单独抽词</b>：<code>96110</code>、<code>12333</code>、<code>20%</code> 这种硬信息必须精确命中，不能被分词器切碎。</li>
+        <li><b>停用词 + 别名表</b>：剔掉「的 / 怎么 / 怎么办」这类虚词；把口语映射成书里的说法（扣工资 → 工资 / 少发 / 克扣，被裁员 → 被裁 / 解除劳动合同）。</li>
+      </ol>
+      <p><b>但光靠分词做不到「精准」</b>。这批书的主题和用户用词完全不同的领域高度重叠，纯关键词检索一定会把「推荐一部电影」匹配到某篇提到「电影」的防骗文章，把「怎么用 vim」匹配到某条讲「怎么用」的条目。所以真正决定「答不答得准」的是第二层——</p>
+      <p><b>BM25 只负责「召回」，大模型负责「判定」</b>：把候选条目标题和要点丢给大模型，让它逐条判断「这条到底能不能回答这个问题」，答不上来就明确说「这几个项目里没有现成的解决办法」。</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="q">Q2：需要数据库吗？向量数据库还是关系型数据库？</div>
+    <div class="a">
+      <p><b>用 SQLite（关系型），不用向量数据库。</b>理由：</p>
+      <ul>
+        <li>总量只有 2356 条、约 12MB 正文。向量数据库的那点优势（千万级检索、ANN 索引）在这里完全用不上；引入 Milvus / Qdrant 反而要额外起服务、额外占内存、还要多一套 embedding 管线。</li>
+        <li>SQLite 自带 <b>FTS5</b>，还能开 <b>trigram</b> 分词器——中文子串检索不用外挂分词器，<code>96110</code> 这种精确串直接命中。</li>
+        <li>全文索引 + 自建 BM25 倒排都存在一个 <code>.db</code> 文件里，备份、迁移、分享都是拷一个文件；<b>零依赖、零服务、离线可用</b>。</li>
+      </ul>
+      <p>表结构：<code>items</code>（条目正文）、<code>postings</code>（term → item_id + tf 的倒排表）、<code>items_fts</code>（FTS5 trigram 子串兜底）、<code>meta</code>（构建信息）。</p>
+      <p><b>如果以后要上向量</b>：SQLite 有 <code>sqlite-vec</code> 扩展，或者把 2356 条的 embedding 直接存成一条 BLOB，仍然不需要另起一个向量数据库。</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="q">Q3：每次检索都要重新查，还是一次全文检索然后快速匹配？</div>
+    <div class="a">
+      <p><b>一次建索引，之后只查不建。</b>具体分工：</p>
+      <ul>
+        <li><b>建（<code>npm run build</code>，内容变了才跑）</b>：解析六个仓库 → 分词 → 写 <code>postings</code> 倒排表。约 25 万个词条，一次构建几秒钟。</li>
+        <li><b>查（每次提问）</b>：<code>词 → postings 索引 → BM25 打分</code>。SQLite 走 <code>term</code> 索引，实测<strong>1～40 毫秒</strong>返回，绝不做全表扫描。</li>
+      </ul>
+      <p>字段权重：标题 ×4、标签 ×3、要点 ×3、章节 ×2、正文 ×1；BM25 参数 k1=1.2、b=0.75。</p>
+      <p>另外 SQLite 开 <code>readonly</code> 模式连接，索引文件由操作系统 page cache 兜底，2356 条的倒排表常驻内存完全没压力。</p>
+    </div>
+  </div>
+
+  <h2>三、整体链路</h2>
+  <div class="flow">
+    <span class="n">用户问题</span><span class="a">→</span>
+    <span class="n">本地 BM25 召回（30ms）</span><span class="a">→</span>
+    <span class="n">立刻渲染结果</span>
+  </div>
+  <div class="flow">
+    <span class="n">大模型改写检索式</span><span class="a">→</span>
+    <span class="n">并入召回</span><span class="a">→</span>
+    <span class="n">大模型判定「有没有答案」+ 重排</span><span class="a">→</span>
+    <span class="n">大模型组织答案（带出处）</span><span class="a">→</span>
+    <span class="n">没有就明说没有</span>
+  </div>
+  <p>前端是<strong>两步走</strong>：本地结果秒回，大模型结果慢一点异步补上，所以就算大模型超时、报错、没配 Key，页面也不会卡住。</p>
+
+  <h2>四、大模型怎么配</h2>
+  <p>页面右上角「⚙️ 模型设置」：</p>
+  <table class="tbl">
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>协议</td><td>OpenAI 兼容（OpenAI / DeepSeek / 通义 / 智谱 / 月之暗面 / 豆包 / Ollama / vLLM / one-api）或 Anthropic（Claude）</td></tr>
+    <tr><td>Base URL</td><td>留空用官方地址；自建/中转填自己的</td></tr>
+    <tr><td>API Key</td><td>只写在本机 <code>config.json</code>（已 gitignore），前端只显示掩码</td></tr>
+    <tr><td>模型名</td><td>例如 <code>deepseek-chat</code>、<code>gpt-4o-mini</code>、<code>qwen-plus</code>、<code>claude-sonnet-4-5</code></td></tr>
+    <tr><td>三个开关</td><td>查询改写 / 判定与重排 / 组织答案，可单独关。关掉就退回纯本地检索</td></tr>
+    <tr><td>关闭思考阶段</td><td>推理模型（带 thinking 的）会先写一大段思考，容易撞上 max_tokens；打开这个开关能快很多</td></tr>
+  </table>
+  <p>不配置大模型也能用：纯本地关键词检索照常工作，只是「有没有答案」的判定会比较粗。</p>
+
+  <h2>五、目录结构</h2>
+  <pre>lib/parsers.js       六个仓库 → 统一条目
+lib/tokenize.js      分词 / 停用词 / 别名扩展
+lib/search.js        BM25 倒排检索 + FTS5 兜底 + 命中判定
+lib/llm.js           大模型客户端（改写 / 判定 / 作答）
+scripts/fetch-repos.js  拉六个仓库正文
+scripts/build-index.js  构建 SQLite 索引
+server.js            HTTP 接口 + 静态资源
+public/              前端页面
+data/index.db        索引（构建产物）</pre>
+
+  <h2>六、命令</h2>
+  <pre>npm install
+npm run fetch     # 拉六个仓库正文（首次）
+npm run build     # 构建索引
+npm start         # 启动 http://localhost:5173</pre>
+</div>
+</body>
+</html>

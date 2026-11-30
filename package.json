@@ -1,0 +1,19 @@
+{
+  "name": "guide-search",
+  "version": "1.0.0",
+  "private": false,
+  "license": "MIT",
+  "description": "六大指南知识库问答：本地分词 + BM25 倒排索引 + 可选大模型改写/重排/作答",
+  "main": "server.js",
+  "scripts": {
+    "fetch": "node scripts/fetch-repos.js",
+    "build": "node scripts/build-index.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@node-rs/jieba": "^2.0.4",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  }
+}
